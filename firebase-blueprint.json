@@ -1,0 +1,130 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "Basic user account information",
+      "type": "object",
+      "properties": {
+        "displayName": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "lastLogin": { "type": "string", "format": "date-time" },
+        "language": { "type": "string", "enum": ["th", "en"] }
+      },
+      "required": ["displayName", "createdAt"]
+    },
+    "PlayerData": {
+      "title": "Player Session Data",
+      "description": "Live data for a player in a game session",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "name": { "type": "string" },
+        "position": { 
+          "type": "object",
+          "properties": {
+            "x": { "type": "number" },
+            "y": { "type": "number" },
+            "rotation": { "type": "number" }
+          }
+        },
+        "stats": {
+          "type": "object",
+          "properties": {
+            "health": { "type": "number" },
+            "hunger": { "type": "number" },
+            "thirst": { "type": "number" },
+            "temperature": { "type": "number" },
+            "energy": { "type": "number" }
+          }
+        },
+        "inventory": {
+          "type": "array",
+          "items": { 
+            "type": "object",
+            "properties": {
+              "itemId": { "type": "string" },
+              "count": { "type": "number" }
+            }
+          }
+        },
+        "lastUpdate": { "type": "string", "format": "date-time" },
+        "status": { "type": "string", "enum": ["online", "offline", "away"] },
+        "currentAction": { "type": "string" }
+      },
+      "required": ["uid", "position", "stats"]
+    },
+    "WorldObject": {
+      "title": "World Object",
+      "description": "A resource or item in the game world",
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "enum": ["tree", "rock", "bush", "berry", "branch", "stone"] },
+        "position": {
+          "type": "object",
+          "properties": {
+            "x": { "type": "number" },
+            "y": { "type": "number" }
+          }
+        },
+        "resources": { "type": "number" },
+        "respawnAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["type", "position"]
+    },
+    "Structure": {
+      "title": "Structure",
+      "description": "A player-built structure",
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "enum": ["shelter_small", "shelter_large", "campfire", "storage", "wall"] },
+        "position": {
+          "type": "object",
+          "properties": {
+            "x": { "type": "number" },
+            "y": { "type": "number" },
+            "rotation": { "type": "number" }
+          }
+        },
+        "ownerId": { "type": "string" },
+        "health": { "type": "number" },
+        "maxHealth": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "integrity": { "type": "number" }
+      },
+      "required": ["type", "position", "ownerId"]
+    },
+    "WorldState": {
+      "title": "World State",
+      "description": "Global state of the game world",
+      "type": "object",
+      "properties": {
+        "timeOfDay": { "type": "number" },
+        "weather": { "type": "string", "enum": ["sunny", "rainy", "stormy", "foggy"] },
+        "dayCount": { "type": "number" }
+      }
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profiles"
+    },
+    "/sessions/{sessionId}/players/{playerId}": {
+      "schema": "PlayerData",
+      "description": "Real-time player data in a session"
+    },
+    "/sessions/{sessionId}/world_objects/{objectId}": {
+      "schema": "WorldObject",
+      "description": "Interactables in the world"
+    },
+    "/sessions/{sessionId}/structures/{structureId}": {
+      "schema": "Structure",
+      "description": "Player built structures"
+    },
+    "/sessions/{sessionId}/state/global": {
+      "schema": "WorldState",
+      "description": "Global session state"
+    }
+  }
+}

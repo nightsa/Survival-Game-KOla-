@@ -1,0 +1,86 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Connection test
+    match /test/connection {
+      allow get: if isSignedIn();
+    }
+
+    // User profiles
+    match /users/{userId} {
+      allow get: if isSignedIn();
+      allow list: if false;
+      allow create, update: if isSignedIn() && isOwner(userId);
+    }
+
+    // Sessions
+    match /sessions/{sessionId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn();
+      allow update: if isSignedIn() && (
+        incoming().diff(existing()).affectedKeys().hasAny(['createdAt', 'worldState', 'lastUpdate'])
+      );
+
+      // Players in session
+      match /players/{playerId} {
+        allow read: if isSignedIn();
+        allow create: if isSignedIn() && isOwner(playerId);
+        allow update: if isSignedIn() && isOwner(playerId) && (
+          // Identity must remain immutable
+          incoming().uid == existing().uid
+        );
+        allow delete: if isSignedIn() && isOwner(playerId);
+      }
+
+      // World objects
+      match /world_objects/{objectId} {
+        allow read: if isSignedIn();
+        allow create, update, delete: if isSignedIn();
+      }
+
+      // Structures
+      match /structures/{structureId} {
+        allow read: if isSignedIn();
+        allow create: if isSignedIn();
+        allow update: if isSignedIn() && (
+          // Allow repairs or interaction by anyone
+          incoming().ownerId == existing().ownerId || 
+          incoming().diff(existing()).affectedKeys().hasAny(['health', 'lastInteraction'])
+        );
+        allow delete: if isSignedIn() && (existing().ownerId == request.auth.uid);
+      }
+
+      // Global world state
+      match /state/global {
+        allow read: if isSignedIn();
+        allow write: if isSignedIn();
+      }
+    }
+  }
+}
